@@ -82,13 +82,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "QueueFlow — Virtual queue management by Techlogica" },
-      { name: "description", content: "Customers scan a QR, join from their phone and wait anywhere. Queues, appointments, payments and every branch in one platform." },
-      { name: "author", content: "Lovable" },
+      {
+        name: "description",
+        content:
+          "Customers scan a QR, join from their phone and wait anywhere. Queues, appointments, payments and every branch in one platform.",
+      },
+      { name: "author", content: "Techlogica" },
       { property: "og:title", content: "QueueFlow — Virtual queue management by Techlogica" },
-      { property: "og:description", content: "Customers scan a QR, join from their phone and wait anywhere. Queues, appointments, payments and every branch in one platform." },
+      {
+        property: "og:description",
+        content:
+          "Customers scan a QR, join from their phone and wait anywhere. Queues, appointments, payments and every branch in one platform.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
@@ -97,7 +104,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Source+Sans+3:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Source+Sans+3:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap",
+      },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
