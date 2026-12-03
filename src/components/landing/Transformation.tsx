@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -8,6 +8,16 @@ const pairs = [
   ["Manual counter calls", "Real-time queue tracking"],
   ["No idea how long", "Notifications when it’s their turn"],
 ];
+
+/* Ten people: packed single-file queue (before) → calm, spread-out room (after). */
+const beforeX = [8, 15, 22, 29, 36, 43, 50, 57, 64, 71];
+const afterX = [10, 26, 42, 58, 74, 18, 36, 54, 70, 86];
+const afterB = [16, 46, 22, 50, 14, 66, 58, 74, 40, 30];
+const BEFORE_B = 6;
+
+function lerp(a: number, b: number, t: number) {
+  return a + (b - a) * t;
+}
 
 export function Transformation() {
   const root = useRef<HTMLElement>(null);
@@ -30,46 +40,67 @@ export function Transformation() {
   }, []);
   const digital = p > 0.5;
   return (
-    <section ref={root} className="tf">
+    <section ref={root} className="tf" data-mode={digital ? "after" : "before"}>
       <div className="tf-head">
-        <p className="jr-eyebrow">02 — BEFORE & AFTER</p>
+        <p className="jr-eyebrow">02 — BEFORE &amp; AFTER</p>
         <h2>
           Same visit.
           <br />
           <span>A calmer room.</span>
         </h2>
         <div className="tf-toggle" role="group" aria-label="Compare queues">
-          <button aria-pressed={!digital} onClick={() => setP(0)}>
+          <span className="tf-toggle-ind" style={{ transform: `translateX(${p * 100}%)` }} />
+          <button type="button" aria-pressed={!digital} onClick={() => setP(0)}>
             Traditional queue
           </button>
-          <button aria-pressed={digital} onClick={() => setP(1)}>
+          <button type="button" aria-pressed={digital} onClick={() => setP(1)}>
             QueueFlow
           </button>
         </div>
       </div>
+
       <div className="tf-scene" aria-hidden="true">
-        <div className="tf-counter">{digital ? "COUNTER 2 · A‑039" : "COUNTER"}</div>
+        <span className="tf-floor" />
+        <span className="tf-rope" style={{ opacity: 1 - p }} />
+
+        <div className="tf-desk">
+          <span className="tf-desk-glow" style={{ opacity: p }} />
+          <div className="tf-desk-screen">
+            <p>{digital ? "NOW SERVING" : "COUNTER"}</p>
+            <strong>{digital ? "A‑039" : "—"}</strong>
+            <span className="tf-desk-live" style={{ opacity: p }}>
+              <i /> Counter 2 · live
+            </span>
+          </div>
+        </div>
+
         {Array.from({ length: 10 }).map((_, i) => {
-          const x = (1 - p) * (8 + i * 6.5) + p * [12, 28, 47, 66, 84, 20, 38, 58, 76, 91][i]!;
-          const y = (1 - p) * 0 + p * [58, 12, 50, 18, 46, 78, 70, 82, 74, 20][i]!;
+          const x = lerp(beforeX[i]!, afterX[i]!, p);
+          const b = lerp(BEFORE_B, afterB[i]!, p);
+          const depth = 1 - (b / 100) * 0.32 * p;
+          const style = {
+            left: `${x}%`,
+            bottom: `${8 + b * 0.62}%`,
+            "--d": depth.toFixed(3),
+            "--delay": `${i * 0.03}s`,
+          } as CSSProperties;
           return (
-            <span
-              key={i}
-              className="tf-person"
-              style={{ left: `${x}%`, bottom: `${10 + y * 0.7}%` }}
-            >
-              <i className={digital ? "tf-phone" : "tf-paper"}>
-                {digital ? `A‑0${43 + i}` : `${17 + i}`}
-              </i>
+            <span key={i} className="tf-person" style={style}>
+              <span className="tf-tag">{digital ? `A‑0${43 + i}` : `${17 + i}`}</span>
+              <span className="tf-fig">
+                <span className="tf-head-dot" />
+                <span className="tf-torso" />
+              </span>
             </span>
           );
         })}
       </div>
+
       <ul className="tf-list">
         {pairs.map(([a, b]) => (
           <li key={a}>
-            <s style={{ opacity: 1 - p }}>{a}</s>
-            <b style={{ opacity: p }}>{b}</b>
+            <s>{a}</s>
+            <b>{b}</b>
           </li>
         ))}
       </ul>

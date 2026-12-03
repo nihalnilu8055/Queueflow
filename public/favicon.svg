@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="QueueFlow">
+  <defs>
+    <linearGradient id="qf" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#53D9F5"/>
+      <stop offset="0.45" stop-color="#079DDB"/>
+      <stop offset="1" stop-color="#247BFF"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#qf)"/>
+  <!-- Q ring -->
+  <circle cx="29" cy="30" r="15" fill="none" stroke="#FFFFFF" stroke-width="7.5"/>
+  <!-- Q tail crossing the lower-right of the ring -->
+  <path d="M34 35 L50 51" fill="none" stroke="#FFFFFF" stroke-width="7.5" stroke-linecap="round"/>
+</svg>

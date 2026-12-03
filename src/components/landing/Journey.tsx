@@ -162,9 +162,10 @@ export function Journey() {
             ))}
           </ol>
         </div>
+        <div className="jr-ambient" aria-hidden="true" />
         <div className="jr-phone" aria-live="polite">
           <div className="jr-notch" />
-          <Screen s={s} />
+          <Screen key={s} s={s} />
         </div>
       </div>
     </section>

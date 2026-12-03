@@ -1,0 +1,14 @@
+{
+  "name": "QueueFlow",
+  "short_name": "QueueFlow",
+  "description": "Virtual queue management by Techlogica. Scan a QR, join from your phone and wait anywhere.",
+  "icons": [
+    { "src": "/favicon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable" }
+  ],
+  "theme_color": "#079DDB",
+  "background_color": "#F6F9FC",
+  "display": "standalone",
+  "start_url": "/"
+}

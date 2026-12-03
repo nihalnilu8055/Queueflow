@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/accordion";
 import {
   ArrowRight,
+  ArrowUpRight,
   Bell,
   Building2,
   CalendarClock,
@@ -37,16 +38,37 @@ import {
 
 function useReveal() {
   useEffect(() => {
-    const els = document.querySelectorAll(".reveal");
-    const io = new IntersectionObserver(
-      (es) =>
-        es.forEach(
-          (e) => e.isIntersecting && (e.target.classList.add("in"), io.unobserve(e.target)),
-        ),
-      { threshold: 0.15 },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    let frame = 0;
+    // Re-query the live DOM each pass rather than caching the node list: some
+    // sections (e.g. the dashboard) re-render on scroll and replace their
+    // `.reveal` nodes, so a cached reference would be stale and never become
+    // visible. Reveal anything in or above the viewport — this also covers
+    // elements a deep link scrolls past instantly (which an IntersectionObserver
+    // never sees cross).
+    const check = () => {
+      frame = 0;
+      const line = window.innerHeight * 0.88;
+      const els = document.querySelectorAll<HTMLElement>(".reveal:not(.in)");
+      els.forEach((el) => {
+        if (el.getBoundingClientRect().top < line) el.classList.add("in");
+      });
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    check();
+    requestAnimationFrame(check);
+    // Late re-checks catch deep-link hash scrolling / scroll restoration that
+    // lands after mount without reliably firing a scroll event.
+    const timers = [120, 400, 800].map((t) => window.setTimeout(check, t));
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      timers.forEach(clearTimeout);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 }
 
@@ -74,11 +96,11 @@ const featureRoles = {
       d: "Scan a branch QR code and join from the phone browser — nothing to install, and the same link embeds on any website.",
     },
     rest: [
-      ["Live token tracking", Smartphone],
-      ["Appointments & deposits", CalendarClock],
-      ["Cancel & reschedule", CalendarClock],
-      ["Receipts where enabled", Ticket],
-      ["28 languages, incl. RTL Arabic", Globe2],
+      ["Live token tracking", Smartphone, "Position updates in real time"],
+      ["Appointments & deposits", CalendarClock, "Book ahead and pay a single deposit"],
+      ["Cancel & reschedule", CalendarClock, "Change plans whenever they shift"],
+      ["Receipts where enabled", Ticket, "Issued where the branch turns them on"],
+      ["28 languages, incl. RTL Arabic", Globe2, "Including full right-to-left Arabic"],
     ] as const,
   },
   "Staff & lobby": {
@@ -88,9 +110,9 @@ const featureRoles = {
       d: "Staff call the next token with a single tap at the counter — no special hardware, just a browser on any screen.",
     },
     rest: [
-      ["Audio token calling", Volume2],
-      ["Live lobby token board", Monitor],
-      ["Thank-you & review prompt", Check],
+      ["Audio token calling", Volume2, "Tokens announced aloud in the lobby"],
+      ["Live lobby token board", Monitor, "Runs on any screen with a browser"],
+      ["Thank-you & review prompt", Check, "Shown to the customer after serving"],
     ] as const,
   },
   "Back office": {
@@ -100,10 +122,10 @@ const featureRoles = {
       d: "Run every location from one account with full data isolation, role-based access and per-branch settings.",
     },
     rest: [
-      ["Role-based access", Users],
-      ["Per-branch settings", LayoutDashboard],
-      ["Built-in or your own gateway", CreditCard],
-      ["WhatsApp, SMS & email templates", MessageCircle],
+      ["Role-based access", Users, "Scoped permissions for staff and managers"],
+      ["Per-branch settings", LayoutDashboard, "Services, counters and rules per location"],
+      ["Built-in or your own gateway", CreditCard, "Use ours, or connect your provider"],
+      ["WhatsApp, SMS & email templates", MessageCircle, "Editable, on your own channels"],
     ] as const,
   },
 } as const;
@@ -152,7 +174,8 @@ function Features() {
                     style={{ animationDelay: "0ms" }}
                   >
                     <div className="bg-grid absolute inset-0 opacity-50" />
-                    <span className="relative grid size-14 place-items-center rounded-xl bg-cyan/15 text-cyan">
+                    <div className="pointer-events-none absolute -right-12 -top-12 size-44 rounded-full bg-cyan/15 blur-2xl" />
+                    <span className="relative grid size-14 place-items-center rounded-xl bg-cyan/15 text-cyan ring-1 ring-inset ring-cyan/30">
                       <Lead className="size-7" />
                     </span>
                     <div className="relative mt-10">
@@ -163,16 +186,19 @@ function Features() {
                     </div>
                   </article>
                   <div className="grid gap-3 sm:grid-cols-2 lg:col-span-2 lg:content-start">
-                    {rest.map(([t, I], k) => (
+                    {rest.map(([t, I, d], k) => (
                       <div
                         key={t}
-                        className="feat-rise flex items-center gap-4 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/50"
+                        className="feat-rise group flex items-start gap-4 rounded-2xl border border-border bg-card p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[0_18px_40px_-24px_rgba(7,27,50,0.5)]"
                         style={{ animationDelay: `${80 + k * 60}ms` }}
                       >
-                        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary">
+                        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary transition-colors group-hover:bg-navy group-hover:text-cyan">
                           <I className="size-5" />
                         </span>
-                        <span className="font-medium">{t}</span>
+                        <div>
+                          <p className="font-medium leading-tight">{t}</p>
+                          <p className="mt-1 text-sm text-muted-foreground">{d}</p>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -215,7 +241,9 @@ function Dashboard() {
   }, []);
   return (
     <section className="relative overflow-hidden bg-navy py-28 text-navy-foreground md:py-36">
-      <div className="mx-auto max-w-[1440px] px-[5%]">
+      <div className="bg-grid pointer-events-none absolute inset-0 opacity-[0.12]" />
+      <div className="pointer-events-none absolute left-1/2 top-1/3 h-[560px] w-[900px] max-w-[95%] -translate-x-1/2 -translate-y-1/4 rounded-full bg-primary/20 blur-[130px]" />
+      <div className="relative mx-auto max-w-[1440px] px-[5%]">
         <p className="reveal font-mono text-[11px] uppercase tracking-[0.18em] text-cyan">
           04 — THE COUNTER, IN A BROWSER
         </p>
@@ -234,7 +262,7 @@ function Dashboard() {
       <div ref={ref} className="relative mx-auto mt-16 max-w-6xl px-[5%] [perspective:1600px]">
         <figure className="reveal" aria-hidden="true">
           <div
-            className="rounded-2xl border border-navy-foreground/15 bg-navy-2/70 p-2.5 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)] transition-transform duration-200 will-change-transform"
+            className="rounded-2xl border border-navy-foreground/15 bg-navy-2/70 p-2.5 shadow-[0_60px_120px_-50px_rgba(0,0,0,0.75)] ring-1 ring-inset ring-cyan/10 transition-transform duration-200 will-change-transform"
             style={{ transform: `rotateX(${t}deg)`, transformOrigin: "center top" }}
           >
             <div className="flex items-center gap-2 px-3 pb-2.5 pt-1">
@@ -273,7 +301,16 @@ function Dashboard() {
                 </div>
                 <div className="grid gap-3 md:grid-cols-[1.2fr_1fr]">
                   <div className="rounded-lg border border-border p-4">
-                    <p className="text-sm font-medium">Live queue · Consultation</p>
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm font-medium">Live queue · Consultation</p>
+                      <span className="flex items-center gap-1.5 text-[11px] font-medium text-primary">
+                        <span className="relative flex size-1.5">
+                          <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary/70" />
+                          <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
+                        </span>
+                        Live
+                      </span>
+                    </div>
                     {["A‑039", "A‑040", "A‑041", "A‑042"].map((tk, k) => (
                       <div
                         key={tk}
@@ -289,7 +326,7 @@ function Dashboard() {
                   <div className="flex flex-col justify-between rounded-lg bg-navy p-5 text-navy-foreground">
                     <p className="text-sm text-navy-foreground/70">Counter 2</p>
                     <p className="font-display text-5xl font-bold">A‑039</p>
-                    <span className="mt-4 rounded-full bg-primary py-3 text-center text-sm font-semibold text-primary-foreground">
+                    <span className="mt-4 rounded-full bg-primary py-3 text-center text-sm font-semibold text-primary-foreground shadow-[0_14px_34px_-10px_rgba(7,157,219,0.65)]">
                       Call next
                     </span>
                   </div>
@@ -348,6 +385,7 @@ function Branches() {
           <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" aria-hidden="true">
             <circle cx="50" cy="50" r="42" fill="none" stroke="var(--border)" strokeWidth="0.4" />
             <circle
+              className="br-orbit"
               cx="50"
               cy="50"
               r="30"
@@ -355,7 +393,7 @@ function Branches() {
               stroke="var(--primary)"
               strokeWidth="0.4"
               strokeDasharray="1.5 2"
-              opacity="0.4"
+              opacity="0.45"
             />
             {branchNodes.map((n, k) => (
               <line
@@ -368,8 +406,24 @@ function Branches() {
                 strokeWidth="0.5"
               />
             ))}
+            {branchNodes.map((n, k) => (
+              <line
+                key={`flow-${k}`}
+                className="br-spoke"
+                style={{ animationDelay: `${k * 0.28}s` }}
+                x1="50"
+                y1="50"
+                x2={n.x}
+                y2={n.y}
+                stroke="var(--primary)"
+                strokeWidth="0.7"
+                strokeDasharray="1 7"
+                strokeLinecap="round"
+              />
+            ))}
           </svg>
-          <div className="absolute left-1/2 top-1/2 grid size-24 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-2xl bg-navy text-navy-foreground shadow-[0_24px_60px_-28px_rgba(0,0,0,0.5)]">
+          <div className="pointer-events-none absolute left-1/2 top-1/2 size-32 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/20 blur-2xl" />
+          <div className="absolute left-1/2 top-1/2 grid size-24 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-2xl bg-navy text-navy-foreground shadow-[0_24px_60px_-28px_rgba(0,0,0,0.5)] ring-1 ring-inset ring-cyan/20">
             <Network className="size-9 text-cyan" />
             <span className="mt-1 text-[10px] font-medium text-navy-foreground/70">
               One account
@@ -378,7 +432,7 @@ function Branches() {
           {branchNodes.map((n, k) => (
             <div
               key={k}
-              className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 rounded-xl border border-border bg-card px-3 py-2.5 text-center shadow-sm"
+              className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 rounded-xl border border-border bg-card px-3 py-2.5 text-center shadow-sm transition-colors hover:border-primary/50 hover:bg-secondary/60"
               style={{ left: `${n.x}%`, top: `${n.y}%` }}
             >
               <Building2 className="size-4 text-primary" />
@@ -440,10 +494,13 @@ function Appointments() {
             </span>
           </div>
         </div>
-        <ol className="reveal relative space-y-3 border-l border-border pl-0">
+        <ol className="reveal relative space-y-3">
           {bookingSteps.map(({ i: I, t, d }, k) => (
-            <li key={t} className="relative rounded-2xl border border-border bg-card p-6 pl-16">
-              <span className="absolute left-5 top-6 grid size-7 place-items-center rounded-full bg-navy font-mono text-[11px] text-navy-foreground">
+            <li
+              key={t}
+              className="relative rounded-2xl border border-border bg-card p-6 pl-16 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[0_18px_40px_-24px_rgba(7,27,50,0.5)]"
+            >
+              <span className="absolute left-5 top-6 grid size-7 place-items-center rounded-full bg-linear-to-br from-primary to-cyan font-mono text-[11px] font-semibold text-primary-foreground ring-1 ring-inset ring-white/20">
                 {k + 1}
               </span>
               <h3 className="flex items-center gap-2 font-display text-lg font-semibold">
@@ -467,7 +524,9 @@ const channels = [
 function Notify() {
   return (
     <section className="relative overflow-hidden bg-navy py-28 text-navy-foreground md:py-36">
-      <div className="mx-auto max-w-6xl px-[5%]">
+      <div className="bg-grid pointer-events-none absolute inset-0 opacity-[0.1]" />
+      <div className="pointer-events-none absolute right-0 top-1/2 h-[520px] w-[720px] max-w-[90%] -translate-y-1/2 translate-x-1/4 rounded-full bg-cyan/15 blur-[130px]" />
+      <div className="relative mx-auto max-w-6xl px-[5%]">
         <p className="reveal font-mono text-[11px] uppercase tracking-[0.18em] text-cyan">
           07 — NOTIFICATIONS & LOBBY
         </p>
@@ -483,7 +542,7 @@ function Notify() {
               return (
                 <div
                   key={t}
-                  className="reveal flex items-center gap-4 rounded-2xl border border-navy-foreground/12 bg-navy-2/50 p-5"
+                  className="reveal flex items-center gap-4 rounded-2xl border border-navy-foreground/12 bg-navy-2/50 p-5 transition-colors hover:border-cyan/35 hover:bg-navy-2/80"
                 >
                   <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-cyan/15 text-cyan">
                     <Ic className="size-5" />
@@ -505,13 +564,19 @@ function Notify() {
                 Lobby display
               </p>
               <span className="flex items-center gap-2 text-xs text-cyan">
-                <span className="size-2 rounded-full bg-cyan" /> Live
+                <span className="relative flex size-2">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-cyan/70" />
+                  <span className="relative inline-flex size-2 rounded-full bg-cyan" />
+                </span>
+                Live
               </span>
             </div>
             <div className="mt-6 grid grid-cols-2 gap-3">
-              <div className="col-span-2 rounded-2xl bg-navy p-6">
+              <div className="col-span-2 rounded-2xl bg-navy p-6 ring-1 ring-inset ring-cyan/15">
                 <p className="text-sm text-navy-foreground/70">Now serving</p>
-                <p className="font-display text-6xl font-bold text-cyan md:text-7xl">A‑039</p>
+                <p className="font-display text-6xl font-bold text-cyan drop-shadow-[0_0_24px_rgba(83,217,245,0.45)] md:text-7xl">
+                  A‑039
+                </p>
                 <p className="mt-1 text-navy-foreground/70">Counter 2</p>
               </div>
               {[
@@ -560,16 +625,17 @@ function Industries() {
               key={t}
               className="group flex items-start gap-5 border-b border-border py-7 transition-colors hover:bg-secondary/40 sm:px-6 sm:[&:nth-child(odd)]:border-r"
             >
-              <span className="mt-1 font-mono text-xs text-muted-foreground">
+              <span className="mt-1 font-mono text-xs text-muted-foreground transition-colors group-hover:text-primary">
                 {String(k + 1).padStart(2, "0")}
               </span>
               <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary transition-colors group-hover:bg-navy group-hover:text-cyan">
                 <I className="size-5" />
               </span>
-              <div>
+              <div className="grow">
                 <h3 className="font-display text-xl font-semibold">{t}</h3>
                 <p className="mt-1.5 text-sm text-muted-foreground">{d}</p>
               </div>
+              <ArrowUpRight className="mt-1 size-5 shrink-0 -translate-x-1 text-muted-foreground opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:text-primary group-hover:opacity-100" />
             </div>
           ))}
         </div>
@@ -619,19 +685,34 @@ function Faq() {
           type="single"
           collapsible
           defaultValue="faq-0"
-          className="reveal mt-10 border-t border-border"
+          className="reveal mt-10 space-y-3"
         >
           {faqs.map(([q, a], k) => (
-            <AccordionItem key={q} value={`faq-${k}`} className="border-border">
-              <AccordionTrigger className="gap-4 py-6 text-left font-display text-lg font-medium hover:no-underline [&[data-state=open]>svg]:text-primary">
+            <AccordionItem
+              key={q}
+              value={`faq-${k}`}
+              className="rounded-xl border border-border bg-card px-5 transition-colors last:border-b data-[state=open]:border-primary/40 data-[state=open]:bg-secondary/40"
+            >
+              <AccordionTrigger className="gap-4 py-5 text-left font-display text-lg font-medium hover:no-underline [&[data-state=open]>svg]:text-primary">
                 {q}
               </AccordionTrigger>
-              <AccordionContent className="max-w-2xl pb-6 text-base text-muted-foreground">
+              <AccordionContent className="max-w-2xl pb-5 text-base text-muted-foreground">
                 {a}
               </AccordionContent>
             </AccordionItem>
           ))}
         </Accordion>
+        <p className="reveal mt-8 text-center text-sm text-muted-foreground">
+          Still have questions?{" "}
+          <a
+            href={CONTACT}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-primary hover:underline"
+          >
+            Talk to the Techlogica team →
+          </a>
+        </p>
       </div>
     </section>
   );
@@ -645,9 +726,14 @@ function Cta() {
     <section id="demo" className="bg-background px-[5%] py-24">
       <div className="reveal relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-navy px-8 py-20 text-center text-navy-foreground md:py-28">
         <div className="bg-grid absolute inset-0 opacity-50" />
+        <div className="pointer-events-none absolute left-1/2 top-0 h-80 w-[760px] max-w-full -translate-x-1/2 -translate-y-1/3 rounded-full bg-primary/25 blur-[120px]" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-cyan/40 to-transparent" />
         <div className="relative">
           <h2 className="mx-auto max-w-3xl font-display text-4xl font-semibold leading-[1.05] tracking-tight md:text-6xl">
-            See your queue <span className="text-cyan">disappear.</span>
+            See your queue{" "}
+            <span className="text-cyan drop-shadow-[0_0_28px_rgba(83,217,245,0.4)]">
+              disappear.
+            </span>
           </h2>
           <p className="mx-auto mt-6 max-w-xl text-lg text-navy-foreground/65">
             Request a walkthrough with the Techlogica team, or start a 15-day free trial — no credit
@@ -658,7 +744,7 @@ function Cta() {
               href={CONTACT}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-7 py-3.5 font-medium text-primary-foreground transition-transform hover:scale-[1.02]"
+              className="inline-flex items-center gap-2 rounded-lg bg-primary px-7 py-3.5 font-medium text-primary-foreground shadow-[0_16px_40px_-12px_rgba(7,157,219,0.6)] transition-transform hover:scale-[1.02]"
             >
               Request a Demo <ArrowRight className="size-4" />
             </a>
@@ -704,8 +790,10 @@ const footerCols = [
 function Footer() {
   const external = (href: string) => href.startsWith("http");
   return (
-    <footer className="bg-navy py-16 text-navy-foreground">
-      <div className="mx-auto grid max-w-7xl gap-10 px-[5%] md:grid-cols-[1.6fr_1fr_1fr]">
+    <footer className="relative overflow-hidden bg-navy py-16 text-navy-foreground">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-navy-foreground/15 to-transparent" />
+      <div className="pointer-events-none absolute -top-24 left-1/4 h-60 w-[640px] max-w-full -translate-x-1/2 rounded-full bg-primary/10 blur-[120px]" />
+      <div className="relative mx-auto grid max-w-7xl gap-10 px-[5%] md:grid-cols-[1.6fr_1fr_1fr]">
         <div>
           <Logo light />
           <p className="mt-4 max-w-xs text-sm text-navy-foreground/55">
@@ -722,7 +810,7 @@ function Footer() {
                 <li key={l}>
                   <a
                     href={href}
-                    className="hover:text-navy-foreground"
+                    className="inline-block transition-colors hover:text-cyan"
                     {...(external(href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                   >
                     {l}
@@ -733,7 +821,7 @@ function Footer() {
           </div>
         ))}
       </div>
-      <p className="mx-auto mt-14 max-w-7xl border-t border-navy-foreground/10 px-[5%] pt-6 text-xs text-navy-foreground/40">
+      <p className="relative mx-auto mt-14 max-w-7xl border-t border-navy-foreground/10 px-[5%] pt-6 text-xs text-navy-foreground/40">
         © {new Date().getFullYear()} Techlogica. All rights reserved.
       </p>
     </footer>
