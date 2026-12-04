@@ -1,3 +1,10 @@
+/**
+ * ARCHIVED — not imported by any route or production component.
+ *
+ * Previous marketing homepage composition (Opening + Journey + Transformation).
+ * Production "/" renders `src/components/site/SiteHome`. Kept for reference only;
+ * do not re-wire into "/" without an explicit product decision.
+ */
 import {
   lazy,
   Suspense,

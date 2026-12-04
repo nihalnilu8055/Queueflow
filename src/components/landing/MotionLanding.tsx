@@ -1,14 +1,13 @@
 import { HomePreviewMotion } from "../design-lab/HomePreviewMotion";
 
 /**
- * Production landing module for "/": the dark, 3D, animated Motion Culture
- * homepage. The route file stays thin and only renders this module (per the
- * project's landing convention). The full implementation lives in
- * HomePreviewMotion; `preview={false}` swaps the design-lab chrome for the
- * production header and drops the preview banner.
+ * ARCHIVED — not imported by any route.
  *
- * The previous landing (Opening / Journey / Features / … in Landing.tsx) is kept
- * in the codebase and still reachable, so no existing section was removed.
+ * Previously wrapped the dark Motion Culture homepage for "/". Production "/"
+ * now renders `src/components/site/SiteHome`. The same preview remains at
+ * `/design-lab/home-preview` via `HomePreviewMotion` directly.
+ *
+ * Kept so the Motion Culture composition can be restored without rewriting.
  */
 export function MotionLanding() {
   return <HomePreviewMotion preview={false} />;

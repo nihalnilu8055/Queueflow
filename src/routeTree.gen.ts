@@ -16,6 +16,7 @@ import { Route as DesignLabDemo2RouteImport } from './routes/design-lab/demo-2'
 import { Route as DesignLabDemo3RouteImport } from './routes/design-lab/demo-3'
 import { Route as DesignLabDemo4RouteImport } from './routes/design-lab/demo-4'
 import { Route as DesignLabDemo5RouteImport } from './routes/design-lab/demo-5'
+import { Route as DesignLabFoundationRouteImport } from './routes/design-lab/foundation'
 import { Route as DesignLabHomePreviewRouteImport } from './routes/design-lab/home-preview'
 
 const IndexRoute = IndexRouteImport.update({
@@ -53,6 +54,11 @@ const DesignLabDemo5Route = DesignLabDemo5RouteImport.update({
   path: '/design-lab/demo-5',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DesignLabFoundationRoute = DesignLabFoundationRouteImport.update({
+  id: '/design-lab/foundation',
+  path: '/design-lab/foundation',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DesignLabHomePreviewRoute = DesignLabHomePreviewRouteImport.update({
   id: '/design-lab/home-preview',
   path: '/design-lab/home-preview',
@@ -66,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/design-lab/demo-3': typeof DesignLabDemo3Route
   '/design-lab/demo-4': typeof DesignLabDemo4Route
   '/design-lab/demo-5': typeof DesignLabDemo5Route
+  '/design-lab/foundation': typeof DesignLabFoundationRoute
   '/design-lab/home-preview': typeof DesignLabHomePreviewRoute
   '/design-lab/': typeof DesignLabIndexRoute
 }
@@ -76,6 +83,7 @@ export interface FileRoutesByTo {
   '/design-lab/demo-3': typeof DesignLabDemo3Route
   '/design-lab/demo-4': typeof DesignLabDemo4Route
   '/design-lab/demo-5': typeof DesignLabDemo5Route
+  '/design-lab/foundation': typeof DesignLabFoundationRoute
   '/design-lab/home-preview': typeof DesignLabHomePreviewRoute
   '/design-lab': typeof DesignLabIndexRoute
 }
@@ -87,6 +95,7 @@ export interface FileRoutesById {
   '/design-lab/demo-3': typeof DesignLabDemo3Route
   '/design-lab/demo-4': typeof DesignLabDemo4Route
   '/design-lab/demo-5': typeof DesignLabDemo5Route
+  '/design-lab/foundation': typeof DesignLabFoundationRoute
   '/design-lab/home-preview': typeof DesignLabHomePreviewRoute
   '/design-lab/': typeof DesignLabIndexRoute
 }
@@ -99,6 +108,7 @@ export interface FileRouteTypes {
     | '/design-lab/demo-3'
     | '/design-lab/demo-4'
     | '/design-lab/demo-5'
+    | '/design-lab/foundation'
     | '/design-lab/home-preview'
     | '/design-lab/'
   fileRoutesByTo: FileRoutesByTo
@@ -109,6 +119,7 @@ export interface FileRouteTypes {
     | '/design-lab/demo-3'
     | '/design-lab/demo-4'
     | '/design-lab/demo-5'
+    | '/design-lab/foundation'
     | '/design-lab/home-preview'
     | '/design-lab'
   id:
@@ -119,6 +130,7 @@ export interface FileRouteTypes {
     | '/design-lab/demo-3'
     | '/design-lab/demo-4'
     | '/design-lab/demo-5'
+    | '/design-lab/foundation'
     | '/design-lab/home-preview'
     | '/design-lab/'
   fileRoutesById: FileRoutesById
@@ -130,6 +142,7 @@ export interface RootRouteChildren {
   DesignLabDemo3Route: typeof DesignLabDemo3Route
   DesignLabDemo4Route: typeof DesignLabDemo4Route
   DesignLabDemo5Route: typeof DesignLabDemo5Route
+  DesignLabFoundationRoute: typeof DesignLabFoundationRoute
   DesignLabHomePreviewRoute: typeof DesignLabHomePreviewRoute
   DesignLabIndexRoute: typeof DesignLabIndexRoute
 }
@@ -185,6 +198,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DesignLabDemo5RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/design-lab/foundation': {
+      id: '/design-lab/foundation'
+      path: '/design-lab/foundation'
+      fullPath: '/design-lab/foundation'
+      preLoaderRoute: typeof DesignLabFoundationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/design-lab/home-preview': {
       id: '/design-lab/home-preview'
       path: '/design-lab/home-preview'
@@ -202,6 +222,7 @@ const rootRouteChildren: RootRouteChildren = {
   DesignLabDemo3Route: DesignLabDemo3Route,
   DesignLabDemo4Route: DesignLabDemo4Route,
   DesignLabDemo5Route: DesignLabDemo5Route,
+  DesignLabFoundationRoute: DesignLabFoundationRoute,
   DesignLabHomePreviewRoute: DesignLabHomePreviewRoute,
   DesignLabIndexRoute: DesignLabIndexRoute,
 }

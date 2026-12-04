@@ -65,6 +65,7 @@ function Scene2D({ p, digital }: { p: number; digital: boolean }) {
   );
 }
 
+/** ARCHIVED section — only used by unused Landing.tsx; not on production "/". */
 export function Transformation() {
   const root = useRef<HTMLElement>(null);
   const [p, setP] = useState(1);

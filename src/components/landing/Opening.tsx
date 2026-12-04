@@ -1,3 +1,7 @@
+/**
+ * ARCHIVED section — only used by unused Landing.tsx; not on production "/".
+ * Production hero lives in `src/components/site/HeroCinematic`.
+ */
 import {
   lazy,
   Suspense,

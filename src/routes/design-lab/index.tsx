@@ -9,6 +9,7 @@ export const Route = createFileRoute("/design-lab/")({
         name: "description",
         content: "Five interactive design experiments for QueueFlow by Techlogica.",
       },
+      { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: DesignLabHome,

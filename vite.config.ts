@@ -17,4 +17,12 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  // Ignore Vercel build output so the file watcher doesn't crash on Windows.
+  vite: {
+    server: {
+      watch: {
+        ignored: ["**/.vercel/**"],
+      },
+    },
+  },
 });

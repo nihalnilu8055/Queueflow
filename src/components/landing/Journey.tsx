@@ -1,3 +1,7 @@
+/**
+ * ARCHIVED section — only used by unused Landing.tsx; not on production "/".
+ * Production storytelling lives under `src/components/site`.
+ */
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";

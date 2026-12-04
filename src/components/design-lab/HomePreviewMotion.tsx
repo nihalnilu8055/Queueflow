@@ -7,15 +7,12 @@ import "./lab.css";
 import { LINKS } from "./content";
 
 /**
- * HOME PREVIEW — a DARK, 3D, fully-animated Motion Culture re-skin of the real
- * QueueFlow homepage. Every section carries production landing copy, retold with
- * live Three.js objects, scroll-scrubbed motion, a pinned horizontal slider and
- * kinetic type. PREVIEW route only — the live homepage ("/" → Landing.tsx) is
- * left untouched. No raster images: all visuals are 3D or animated SVG/CSS.
+ * HOME PREVIEW — dark, 3D Motion Culture re-skin of QueueFlow marketing copy.
+ * Served only at `/design-lab/home-preview` (noindex). Production "/" renders
+ * `SiteHome` in `src/components/site` and is independent of this module.
  *
- * Honesty from the real site is preserved — the product scene is captioned
- * "Illustrative preview — not live data" and no invented stats/testimonials or
- * integrations appear anywhere.
+ * No raster images: visuals are 3D or animated SVG/CSS. Product scenes stay
+ * captioned as illustrative — no invented stats, testimonials, or integrations.
  */
 
 /* Lazy, client-only 3D scenes (three.js stays out of the initial/SSR bundle). */
@@ -175,7 +172,7 @@ function ArtBoard() {
   );
 }
 
-/* ---- real homepage content (mirrors Landing.tsx; nothing invented) ---- */
+/* ---- product-accurate marketing content (mirrors SiteHome copy; nothing invented) ---- */
 const STEPS = [
   {
     tag: "QR JOINING",
