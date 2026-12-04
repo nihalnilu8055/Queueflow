@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import {
   ArrowDown,
   ArrowRight,
@@ -16,6 +24,11 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import gsap from "gsap";
 import { Button } from "@/components/ui/button";
+import { useMotionTier } from "@/hooks/use-motion-tier";
+
+/* The 3D hero scene pulls in three.js / R3F — lazy + client-only so it stays out of
+   the initial bundle and never runs during SSR. */
+const HeroCanvas = lazy(() => import("@/components/three/HeroCanvas"));
 
 const contact = "https://wa.me/918089007774";
 const links = [
@@ -74,8 +87,49 @@ function Magnetic({ children, className }: { children: ReactNode; className?: st
   );
 }
 
+/* Static CSS phone — rendered during SSR, as the 3D Suspense fallback, and whenever
+   the 3D tier is off (reduced-motion). Keeps meaningful hero content with zero WebGL. */
+function CssPhone() {
+  return (
+    <div className="hero-phone" style={{ ["--z" as string]: 0 }}>
+      <span className="hero-phone-notch" />
+      <div className="hero-screen">
+        <div className="hero-screen-top">
+          <span>9:41</span>
+          <span className="hero-screen-dot" />
+        </div>
+        <p className="hero-screen-label">Consultation · City Clinic</p>
+        <div className="hero-token">
+          <p>YOUR TOKEN</p>
+          <strong>A-042</strong>
+          <div className="hero-token-stats">
+            <div>
+              <span>People ahead</span>
+              <b>3</b>
+            </div>
+            <div>
+              <span>Est. wait</span>
+              <b>~9 min</b>
+            </div>
+          </div>
+        </div>
+        <div className="hero-serving">
+          <span>Now serving</span>
+          <b>A-039</b>
+        </div>
+        <div className="hero-progress">
+          <span style={{ width: "75%" }} />
+        </div>
+        <p className="hero-screen-hint">Almost there — head to Counter 2.</p>
+      </div>
+    </div>
+  );
+}
+
 export function Opening() {
   const root = useRef<HTMLElement>(null);
+  const { mounted, tier, pointerFine } = useMotionTier();
+  const use3D = mounted && tier !== "off";
   const deck = useRef<HTMLDivElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -298,39 +352,16 @@ export function Opening() {
 
         <div className="hero-scene" aria-hidden="true">
           <div className="hero-deck" ref={deck}>
-            {/* Phone */}
-            <div className="hero-phone" style={{ ["--z" as string]: 0 }}>
-              <span className="hero-phone-notch" />
-              <div className="hero-screen">
-                <div className="hero-screen-top">
-                  <span>9:41</span>
-                  <span className="hero-screen-dot" />
-                </div>
-                <p className="hero-screen-label">Consultation · City Clinic</p>
-                <div className="hero-token">
-                  <p>YOUR TOKEN</p>
-                  <strong>A-042</strong>
-                  <div className="hero-token-stats">
-                    <div>
-                      <span>People ahead</span>
-                      <b>3</b>
-                    </div>
-                    <div>
-                      <span>Est. wait</span>
-                      <b>~9 min</b>
-                    </div>
-                  </div>
-                </div>
-                <div className="hero-serving">
-                  <span>Now serving</span>
-                  <b>A-039</b>
-                </div>
-                <div className="hero-progress">
-                  <span style={{ width: "75%" }} />
-                </div>
-                <p className="hero-screen-hint">Almost there — head to Counter 2.</p>
+            {/* Phone — real 3D scene on capable clients; CSS phone for SSR / reduced-motion. */}
+            {use3D ? (
+              <div className="hero-canvas">
+                <Suspense fallback={<CssPhone />}>
+                  <HeroCanvas tier={tier} pointerFine={pointerFine} />
+                </Suspense>
               </div>
-            </div>
+            ) : (
+              <CssPhone />
+            )}
 
             {/* Floating product elements */}
             <div className="hero-float" style={floatVars(-206, 30, 150)}>

@@ -1,7 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Bell, Check, QrCode } from "lucide-react";
+import { useMotionTier } from "@/hooks/use-motion-tier";
+
+/* 3D journey scene — lazy + client-only so three.js stays out of the initial bundle. */
+const JourneyCanvas = lazy(() => import("@/components/three/JourneyCanvas"));
 
 const steps = [
   {
@@ -105,9 +109,23 @@ function Screen({ s }: { s: number }) {
   );
 }
 
+/* Static CSS phone — SSR / reduced-motion fallback and the 3D Suspense fallback. */
+function PhoneFallback({ s }: { s: number }) {
+  return (
+    <div className="jr-phone" aria-live="polite">
+      <div className="jr-notch" />
+      <Screen s={s} />
+    </div>
+  );
+}
+
 export function Journey() {
   const root = useRef<HTMLElement>(null);
   const [s, setS] = useState(0);
+  const { mounted, tier } = useMotionTier();
+  const use3D = mounted && tier !== "off";
+  /* Continuous scroll progress (0..1) shared with the 3D scene for smooth rotation/camera. */
+  const progress = useRef(0);
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
     const mm = gsap.matchMedia();
@@ -118,7 +136,10 @@ export function Journey() {
         end: "+=240%",
         pin: true,
         scrub: true,
-        onUpdate: (self) => setS(Math.min(6, Math.floor(self.progress * 7))),
+        onUpdate: (self) => {
+          progress.current = self.progress;
+          setS(Math.min(6, Math.floor(self.progress * 7)));
+        },
       });
       return () => st.kill();
     });
@@ -163,10 +184,15 @@ export function Journey() {
           </ol>
         </div>
         <div className="jr-ambient" aria-hidden="true" />
-        <div className="jr-phone" aria-live="polite">
-          <div className="jr-notch" />
-          <Screen key={s} s={s} />
-        </div>
+        {use3D ? (
+          <div className="jr-canvas" aria-hidden="true">
+            <Suspense fallback={<PhoneFallback s={s} />}>
+              <JourneyCanvas progressRef={progress} step={s} tier={tier} />
+            </Suspense>
+          </div>
+        ) : (
+          <PhoneFallback s={s} />
+        )}
       </div>
     </section>
   );

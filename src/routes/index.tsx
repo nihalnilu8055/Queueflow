@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Landing } from "../components/landing/Landing";
+import { MotionLanding } from "../components/landing/MotionLanding";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -20,5 +20,5 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: Landing,
+  component: MotionLanding,
 });

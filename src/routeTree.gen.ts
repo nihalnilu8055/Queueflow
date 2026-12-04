@@ -10,33 +10,128 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DesignLabIndexRouteImport } from './routes/design-lab/index'
+import { Route as DesignLabDemo1RouteImport } from './routes/design-lab/demo-1'
+import { Route as DesignLabDemo2RouteImport } from './routes/design-lab/demo-2'
+import { Route as DesignLabDemo3RouteImport } from './routes/design-lab/demo-3'
+import { Route as DesignLabDemo4RouteImport } from './routes/design-lab/demo-4'
+import { Route as DesignLabDemo5RouteImport } from './routes/design-lab/demo-5'
+import { Route as DesignLabHomePreviewRouteImport } from './routes/design-lab/home-preview'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DesignLabIndexRoute = DesignLabIndexRouteImport.update({
+  id: '/design-lab/',
+  path: '/design-lab/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignLabDemo1Route = DesignLabDemo1RouteImport.update({
+  id: '/design-lab/demo-1',
+  path: '/design-lab/demo-1',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignLabDemo2Route = DesignLabDemo2RouteImport.update({
+  id: '/design-lab/demo-2',
+  path: '/design-lab/demo-2',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignLabDemo3Route = DesignLabDemo3RouteImport.update({
+  id: '/design-lab/demo-3',
+  path: '/design-lab/demo-3',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignLabDemo4Route = DesignLabDemo4RouteImport.update({
+  id: '/design-lab/demo-4',
+  path: '/design-lab/demo-4',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignLabDemo5Route = DesignLabDemo5RouteImport.update({
+  id: '/design-lab/demo-5',
+  path: '/design-lab/demo-5',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignLabHomePreviewRoute = DesignLabHomePreviewRouteImport.update({
+  id: '/design-lab/home-preview',
+  path: '/design-lab/home-preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/design-lab/demo-1': typeof DesignLabDemo1Route
+  '/design-lab/demo-2': typeof DesignLabDemo2Route
+  '/design-lab/demo-3': typeof DesignLabDemo3Route
+  '/design-lab/demo-4': typeof DesignLabDemo4Route
+  '/design-lab/demo-5': typeof DesignLabDemo5Route
+  '/design-lab/home-preview': typeof DesignLabHomePreviewRoute
+  '/design-lab/': typeof DesignLabIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/design-lab/demo-1': typeof DesignLabDemo1Route
+  '/design-lab/demo-2': typeof DesignLabDemo2Route
+  '/design-lab/demo-3': typeof DesignLabDemo3Route
+  '/design-lab/demo-4': typeof DesignLabDemo4Route
+  '/design-lab/demo-5': typeof DesignLabDemo5Route
+  '/design-lab/home-preview': typeof DesignLabHomePreviewRoute
+  '/design-lab': typeof DesignLabIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/design-lab/demo-1': typeof DesignLabDemo1Route
+  '/design-lab/demo-2': typeof DesignLabDemo2Route
+  '/design-lab/demo-3': typeof DesignLabDemo3Route
+  '/design-lab/demo-4': typeof DesignLabDemo4Route
+  '/design-lab/demo-5': typeof DesignLabDemo5Route
+  '/design-lab/home-preview': typeof DesignLabHomePreviewRoute
+  '/design-lab/': typeof DesignLabIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/design-lab/demo-1'
+    | '/design-lab/demo-2'
+    | '/design-lab/demo-3'
+    | '/design-lab/demo-4'
+    | '/design-lab/demo-5'
+    | '/design-lab/home-preview'
+    | '/design-lab/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/design-lab/demo-1'
+    | '/design-lab/demo-2'
+    | '/design-lab/demo-3'
+    | '/design-lab/demo-4'
+    | '/design-lab/demo-5'
+    | '/design-lab/home-preview'
+    | '/design-lab'
+  id:
+    | '__root__'
+    | '/'
+    | '/design-lab/demo-1'
+    | '/design-lab/demo-2'
+    | '/design-lab/demo-3'
+    | '/design-lab/demo-4'
+    | '/design-lab/demo-5'
+    | '/design-lab/home-preview'
+    | '/design-lab/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DesignLabDemo1Route: typeof DesignLabDemo1Route
+  DesignLabDemo2Route: typeof DesignLabDemo2Route
+  DesignLabDemo3Route: typeof DesignLabDemo3Route
+  DesignLabDemo4Route: typeof DesignLabDemo4Route
+  DesignLabDemo5Route: typeof DesignLabDemo5Route
+  DesignLabHomePreviewRoute: typeof DesignLabHomePreviewRoute
+  DesignLabIndexRoute: typeof DesignLabIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +143,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/design-lab/': {
+      id: '/design-lab/'
+      path: '/design-lab'
+      fullPath: '/design-lab/'
+      preLoaderRoute: typeof DesignLabIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design-lab/demo-1': {
+      id: '/design-lab/demo-1'
+      path: '/design-lab/demo-1'
+      fullPath: '/design-lab/demo-1'
+      preLoaderRoute: typeof DesignLabDemo1RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design-lab/demo-2': {
+      id: '/design-lab/demo-2'
+      path: '/design-lab/demo-2'
+      fullPath: '/design-lab/demo-2'
+      preLoaderRoute: typeof DesignLabDemo2RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design-lab/demo-3': {
+      id: '/design-lab/demo-3'
+      path: '/design-lab/demo-3'
+      fullPath: '/design-lab/demo-3'
+      preLoaderRoute: typeof DesignLabDemo3RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design-lab/demo-4': {
+      id: '/design-lab/demo-4'
+      path: '/design-lab/demo-4'
+      fullPath: '/design-lab/demo-4'
+      preLoaderRoute: typeof DesignLabDemo4RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design-lab/demo-5': {
+      id: '/design-lab/demo-5'
+      path: '/design-lab/demo-5'
+      fullPath: '/design-lab/demo-5'
+      preLoaderRoute: typeof DesignLabDemo5RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design-lab/home-preview': {
+      id: '/design-lab/home-preview'
+      path: '/design-lab/home-preview'
+      fullPath: '/design-lab/home-preview'
+      preLoaderRoute: typeof DesignLabHomePreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DesignLabDemo1Route: DesignLabDemo1Route,
+  DesignLabDemo2Route: DesignLabDemo2Route,
+  DesignLabDemo3Route: DesignLabDemo3Route,
+  DesignLabDemo4Route: DesignLabDemo4Route,
+  DesignLabDemo5Route: DesignLabDemo5Route,
+  DesignLabHomePreviewRoute: DesignLabHomePreviewRoute,
+  DesignLabIndexRoute: DesignLabIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

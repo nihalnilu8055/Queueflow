@@ -1,7 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { Opening } from "./Opening";
 import { Journey } from "./Journey";
 import { Transformation } from "./Transformation";
+import { useMotionTier } from "@/hooks/use-motion-tier";
+import { useTilt } from "@/hooks/use-tilt";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Accordion,
@@ -35,6 +45,10 @@ import {
   Plane,
   Network,
 } from "lucide-react";
+
+/* 3D layers — lazy + client-only so three.js stays out of the initial bundle. */
+const DashboardCanvas = lazy(() => import("@/components/three/DashboardCanvas"));
+const BranchCanvas = lazy(() => import("@/components/three/BranchCanvas"));
 
 function useReveal() {
   useEffect(() => {
@@ -72,10 +86,30 @@ function useReveal() {
   }, []);
 }
 
+/* Small 3D-tilt card: rotates toward the cursor with a soft glare, flat on
+   touch / reduced-motion. Used for the per-role feature cards. */
+function TiltCard({
+  className,
+  style,
+  children,
+}: {
+  className?: string;
+  style?: CSSProperties;
+  children: ReactNode;
+}) {
+  const ref = useTilt<HTMLDivElement>(7);
+  return (
+    <div ref={ref} className={`tilt ${className ?? ""}`} style={style}>
+      <span className="tilt-glare" aria-hidden="true" />
+      {children}
+    </div>
+  );
+}
+
 function Logo({ light }: { light?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
-      <span className="relative grid size-9 place-items-center rounded-xl bg-linear-to-br from-primary to-cyan shadow-glow">
+      <span className="grad-anim relative grid size-9 place-items-center rounded-xl bg-linear-to-br from-primary to-cyan shadow-glow">
         <span className="font-display text-lg font-bold text-primary-foreground">Q</span>
       </span>
       <span
@@ -187,9 +221,9 @@ function Features() {
                   </article>
                   <div className="grid gap-3 sm:grid-cols-2 lg:col-span-2 lg:content-start">
                     {rest.map(([t, I, d], k) => (
-                      <div
+                      <TiltCard
                         key={t}
-                        className="feat-rise group flex items-start gap-4 rounded-2xl border border-border bg-card p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[0_18px_40px_-24px_rgba(7,27,50,0.5)]"
+                        className="feat-rise group flex items-start gap-4 rounded-2xl border border-border bg-card p-5 hover:border-primary/50 hover:shadow-[0_18px_40px_-24px_rgba(7,27,50,0.5)]"
                         style={{ animationDelay: `${80 + k * 60}ms` }}
                       >
                         <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary transition-colors group-hover:bg-navy group-hover:text-cyan">
@@ -199,7 +233,7 @@ function Features() {
                           <p className="font-medium leading-tight">{t}</p>
                           <p className="mt-1 text-sm text-muted-foreground">{d}</p>
                         </div>
-                      </div>
+                      </TiltCard>
                     ))}
                   </div>
                 </div>
@@ -216,6 +250,10 @@ function Features() {
 function Dashboard() {
   const ref = useRef<HTMLDivElement>(null);
   const [t, setT] = useState(18);
+  /* Scroll-intensity for the abstract 3D data-viz backdrop (read each frame, no re-render). */
+  const kRef = useRef(0);
+  const { mounted, tier } = useMotionTier();
+  const use3D = mounted && tier !== "off";
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setT(0);
@@ -229,6 +267,7 @@ function Dashboard() {
         if (!ref.current) return;
         const r = ref.current.getBoundingClientRect();
         const k = Math.max(0, Math.min(1, 1 - r.top / window.innerHeight));
+        kRef.current = k;
         setT(18 - k * 18);
       });
     };
@@ -243,6 +282,13 @@ function Dashboard() {
     <section className="relative overflow-hidden bg-navy py-28 text-navy-foreground md:py-36">
       <div className="bg-grid pointer-events-none absolute inset-0 opacity-[0.12]" />
       <div className="pointer-events-none absolute left-1/2 top-1/3 h-[560px] w-[900px] max-w-[95%] -translate-x-1/2 -translate-y-1/4 rounded-full bg-primary/20 blur-[130px]" />
+      {use3D && (
+        <div className="dash-bg" aria-hidden="true">
+          <Suspense fallback={null}>
+            <DashboardCanvas kRef={kRef} tier={tier} />
+          </Suspense>
+        </div>
+      )}
       <div className="relative mx-auto max-w-[1440px] px-[5%]">
         <p className="reveal font-mono text-[11px] uppercase tracking-[0.18em] text-cyan">
           04 — THE COUNTER, IN A BROWSER
@@ -352,6 +398,8 @@ const branchNodes = [
   { x: 16, y: 39 },
 ];
 function Branches() {
+  const { mounted, tier, pointerFine } = useMotionTier();
+  const use3D = mounted && tier !== "off";
   return (
     <section className="overflow-hidden bg-background py-28 md:py-36">
       <div className="mx-auto grid max-w-6xl items-center gap-14 px-[5%] md:grid-cols-2 md:gap-16">
@@ -382,63 +430,80 @@ function Branches() {
           </ul>
         </div>
         <div className="reveal relative mx-auto aspect-square w-full max-w-[420px]">
-          <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" aria-hidden="true">
-            <circle cx="50" cy="50" r="42" fill="none" stroke="var(--border)" strokeWidth="0.4" />
-            <circle
-              className="br-orbit"
-              cx="50"
-              cy="50"
-              r="30"
-              fill="none"
-              stroke="var(--primary)"
-              strokeWidth="0.4"
-              strokeDasharray="1.5 2"
-              opacity="0.45"
-            />
-            {branchNodes.map((n, k) => (
-              <line
-                key={k}
-                x1="50"
-                y1="50"
-                x2={n.x}
-                y2={n.y}
-                stroke="var(--border)"
-                strokeWidth="0.5"
-              />
-            ))}
-            {branchNodes.map((n, k) => (
-              <line
-                key={`flow-${k}`}
-                className="br-spoke"
-                style={{ animationDelay: `${k * 0.28}s` }}
-                x1="50"
-                y1="50"
-                x2={n.x}
-                y2={n.y}
-                stroke="var(--primary)"
-                strokeWidth="0.7"
-                strokeDasharray="1 7"
-                strokeLinecap="round"
-              />
-            ))}
-          </svg>
-          <div className="pointer-events-none absolute left-1/2 top-1/2 size-32 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/20 blur-2xl" />
-          <div className="absolute left-1/2 top-1/2 grid size-24 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-2xl bg-navy text-navy-foreground shadow-[0_24px_60px_-28px_rgba(0,0,0,0.5)] ring-1 ring-inset ring-cyan/20">
-            <Network className="size-9 text-cyan" />
-            <span className="mt-1 text-[10px] font-medium text-navy-foreground/70">
-              One account
-            </span>
-          </div>
-          {branchNodes.map((n, k) => (
-            <div
-              key={k}
-              className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 rounded-xl border border-border bg-card px-3 py-2.5 text-center shadow-sm transition-colors hover:border-primary/50 hover:bg-secondary/60"
-              style={{ left: `${n.x}%`, top: `${n.y}%` }}
-            >
-              <Building2 className="size-4 text-primary" />
-              <p className="text-[11px] font-medium">Branch {k + 1}</p>
+          {use3D ? (
+            <div className="branch-canvas" aria-hidden="true">
+              <Suspense fallback={null}>
+                <BranchCanvas tier={tier} pointerFine={pointerFine} />
+              </Suspense>
             </div>
-          ))}
+          ) : (
+            <>
+              <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" aria-hidden="true">
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="42"
+                  fill="none"
+                  stroke="var(--border)"
+                  strokeWidth="0.4"
+                />
+                <circle
+                  className="br-orbit"
+                  cx="50"
+                  cy="50"
+                  r="30"
+                  fill="none"
+                  stroke="var(--primary)"
+                  strokeWidth="0.4"
+                  strokeDasharray="1.5 2"
+                  opacity="0.45"
+                />
+                {branchNodes.map((n, k) => (
+                  <line
+                    key={k}
+                    x1="50"
+                    y1="50"
+                    x2={n.x}
+                    y2={n.y}
+                    stroke="var(--border)"
+                    strokeWidth="0.5"
+                  />
+                ))}
+                {branchNodes.map((n, k) => (
+                  <line
+                    key={`flow-${k}`}
+                    className="br-spoke"
+                    style={{ animationDelay: `${k * 0.28}s` }}
+                    x1="50"
+                    y1="50"
+                    x2={n.x}
+                    y2={n.y}
+                    stroke="var(--primary)"
+                    strokeWidth="0.7"
+                    strokeDasharray="1 7"
+                    strokeLinecap="round"
+                  />
+                ))}
+              </svg>
+              <div className="pointer-events-none absolute left-1/2 top-1/2 size-32 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/20 blur-2xl" />
+              <div className="absolute left-1/2 top-1/2 grid size-24 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-2xl bg-navy text-navy-foreground shadow-[0_24px_60px_-28px_rgba(0,0,0,0.5)] ring-1 ring-inset ring-cyan/20">
+                <Network className="size-9 text-cyan" />
+                <span className="mt-1 text-[10px] font-medium text-navy-foreground/70">
+                  One account
+                </span>
+              </div>
+              {branchNodes.map((n, k) => (
+                <div
+                  key={k}
+                  className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 rounded-xl border border-border bg-card px-3 py-2.5 text-center shadow-sm transition-colors hover:border-primary/50 hover:bg-secondary/60"
+                  style={{ left: `${n.x}%`, top: `${n.y}%` }}
+                >
+                  <Building2 className="size-4 text-primary" />
+                  <p className="text-[11px] font-medium">Branch {k + 1}</p>
+                </div>
+              ))}
+            </>
+          )}
         </div>
       </div>
     </section>
@@ -495,12 +560,35 @@ function Appointments() {
           </div>
         </div>
         <ol className="reveal relative space-y-3">
+          <svg
+            className="appt-line pointer-events-none absolute left-[34px] top-8 h-[calc(100%-4rem)] w-1 -translate-x-1/2"
+            viewBox="0 0 2 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="appt-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="var(--primary)" />
+                <stop offset="1" stopColor="var(--cyan)" />
+              </linearGradient>
+            </defs>
+            <line
+              x1="1"
+              y1="0"
+              x2="1"
+              y2="100"
+              pathLength={100}
+              stroke="url(#appt-grad)"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
           {bookingSteps.map(({ i: I, t, d }, k) => (
             <li
               key={t}
               className="relative rounded-2xl border border-border bg-card p-6 pl-16 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[0_18px_40px_-24px_rgba(7,27,50,0.5)]"
             >
-              <span className="absolute left-5 top-6 grid size-7 place-items-center rounded-full bg-linear-to-br from-primary to-cyan font-mono text-[11px] font-semibold text-primary-foreground ring-1 ring-inset ring-white/20">
+              <span className="grad-anim absolute left-5 top-6 z-10 grid size-7 place-items-center rounded-full bg-linear-to-br from-primary to-cyan font-mono text-[11px] font-semibold text-primary-foreground ring-1 ring-inset ring-white/20">
                 {k + 1}
               </span>
               <h3 className="flex items-center gap-2 font-display text-lg font-semibold">
@@ -521,6 +609,37 @@ const channels = [
   [Bell, "SMS & email", "Editable templates"],
   [Volume2, "Audio calling", "Tokens announced aloud"],
 ] as const;
+
+/* Illustrative push preview that cycles channels — decorative, same mock data
+   as the lobby board beside it. Remounts each tick to replay the pop-in. */
+const notifPreviews = [
+  [MessageCircle, "WhatsApp", "You’re next — please head to Counter 2"],
+  [Bell, "SMS", "Your token A‑040 is approaching"],
+  [Volume2, "Lobby", "Now serving A‑039 at Counter 2"],
+] as const;
+function NotifyToast() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => setI((p) => (p + 1) % notifPreviews.length), 3000);
+    return () => window.clearInterval(id);
+  }, []);
+  const [Ic, ch, msg] = notifPreviews[i]!;
+  return (
+    <div
+      key={i}
+      className="notif-toast mt-5 flex items-center gap-3 rounded-2xl border border-cyan/25 bg-navy-2/80 p-3.5"
+    >
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-cyan/15 text-cyan">
+        <Ic className="size-4" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[11px] font-medium uppercase tracking-wide text-cyan/80">{ch}</p>
+        <p className="truncate text-sm text-navy-foreground/85">{msg}</p>
+      </div>
+    </div>
+  );
+}
 function Notify() {
   return (
     <section className="relative overflow-hidden bg-navy py-28 text-navy-foreground md:py-36">
@@ -530,7 +649,7 @@ function Notify() {
         <p className="reveal font-mono text-[11px] uppercase tracking-[0.18em] text-cyan">
           07 — NOTIFICATIONS & LOBBY
         </p>
-        <h2 className="reveal mt-4 max-w-2xl font-display text-4xl font-semibold leading-[1.05] tracking-tight md:text-6xl">
+        <h2 className="reveal clip-reveal mt-4 max-w-2xl font-display text-4xl font-semibold leading-[1.05] tracking-tight md:text-6xl">
           Called back,
           <br />
           on every channel.
@@ -571,6 +690,7 @@ function Notify() {
                 Live
               </span>
             </div>
+            <NotifyToast />
             <div className="mt-6 grid grid-cols-2 gap-3">
               <div className="col-span-2 rounded-2xl bg-navy p-6 ring-1 ring-inset ring-cyan/15">
                 <p className="text-sm text-navy-foreground/70">Now serving</p>
@@ -614,7 +734,7 @@ function Industries() {
         <p className="reveal font-mono text-[11px] uppercase tracking-[0.18em] text-primary">
           08 — INDUSTRIES
         </p>
-        <h2 className="reveal mt-4 max-w-2xl font-display text-4xl font-semibold leading-[1.05] tracking-tight md:text-6xl">
+        <h2 className="reveal clip-reveal mt-4 max-w-2xl font-display text-4xl font-semibold leading-[1.05] tracking-tight md:text-6xl">
           Wherever
           <br />
           people wait.
